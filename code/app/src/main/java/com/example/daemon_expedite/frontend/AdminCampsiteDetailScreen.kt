@@ -89,7 +89,8 @@ fun AdminCampsiteDetailScreen(
         if (askDeleteCampsite) {
             ConfirmDialog(
                 title = "Delete campsite?",
-                message = "${details.name} and its photos will be deleted for everyone. This can't be undone.",
+                message = "${details.name}, its photos, and its lotteries and reservations will be deleted for everyone. " +
+                    "Lotteries shared with other campsites are kept for them. This can't be undone.",
                 confirmText = "Yes, delete campsite",
                 dismissText = "Keep it",
                 onConfirm = {
