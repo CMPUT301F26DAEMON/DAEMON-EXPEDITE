@@ -12,7 +12,6 @@ import com.example.daemon_expedite.backend.Campsite
 import com.example.daemon_expedite.backend.Database
 import com.example.daemon_expedite.backend.Id
 import com.example.daemon_expedite.backend.Owner
-import com.example.daemon_expedite.ui_components.LotteryStatus
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -71,8 +70,8 @@ class OwnerCampsiteDetailViewModel(savedState: SavedStateHandle) : ViewModel() {
                     Database.fetchLotteriesForCampsite(loaded.id)
                 }.orEmpty()
                 val lottery = lotteries.firstOrNull { !it.phase().isPast }
-                // OPEN only drives the "Lottery · Active" badge; owners don't see the lottery card.
-                loaded.toDetails(lottery, if (lottery != null) LotteryStatus.OPEN else LotteryStatus.NONE)
+                // Only drives the photo pill; owners don't see the lottery card.
+                loaded.toDetails(lottery, lottery.pillStatus())
                     .copy(bookedNights = BookingRules.bookedNightRanges(lotteries, loaded.id))
             }
             if (fresh is UiState.Content || _details.value !is UiState.Content) _details.value = fresh

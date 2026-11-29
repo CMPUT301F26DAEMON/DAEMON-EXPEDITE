@@ -318,6 +318,18 @@ private suspend fun Campsite.ownerInfo(): Pair<String?, String?> {
  */
 internal suspend fun Campsite.currentLottery(): Lottery? = Database.fetchLotteriesForCampsite(id).firstOrNull { !it.phase().isPast }
 
+/**
+ * What the photo pill on the owner and admin detail pages shows for this lottery. Matches the
+ * campsite list's badge: "Lottery · Active" only while entries are open, "Lottery · Soon"
+ * before they open, and "Lottery · None" otherwise (drawing, booking, stays, or no lottery).
+ */
+internal fun Lottery?.pillStatus(now: Instant = Clock.System.now()): LotteryStatus =
+    when (this?.phase(now)) {
+        LotteryPhase.OPEN -> LotteryStatus.OPEN
+        LotteryPhase.UPCOMING -> LotteryStatus.UPCOMING
+        else -> LotteryStatus.NONE
+    }
+
 /** Runs [block], logging and returning null if it fails, so one missing piece doesn't fail the page. */
 internal suspend fun <T> quietly(
     message: String,

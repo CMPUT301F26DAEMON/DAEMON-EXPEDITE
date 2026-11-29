@@ -8,8 +8,6 @@ import com.example.daemon_expedite.backend.Campsite
 import com.example.daemon_expedite.backend.Database
 import com.example.daemon_expedite.backend.Id
 import com.example.daemon_expedite.backend.LotteryNotCancellableException
-import com.example.daemon_expedite.backend.LotteryPhase
-import com.example.daemon_expedite.ui_components.LotteryStatus
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -57,12 +55,7 @@ class AdminCampsiteDetailViewModel(savedState: SavedStateHandle) : ViewModel() {
                 campsite = loaded
                 // Only drives the badge and the available dates, so a failed lookup shouldn't fail the page.
                 val lottery = quietly("Couldn't look up lotteries for ${loaded.id}") { loaded.currentLottery() }
-                val status = when {
-                    lottery == null -> LotteryStatus.NONE
-                    lottery.phase() == LotteryPhase.UPCOMING -> LotteryStatus.UPCOMING
-                    else -> LotteryStatus.OPEN // shown as "Lottery · Active"
-                }
-                loaded.toDetails(lottery, status)
+                loaded.toDetails(lottery, lottery.pillStatus())
             }
             if (fresh is UiState.Content || _details.value !is UiState.Content) _details.value = fresh
         }
