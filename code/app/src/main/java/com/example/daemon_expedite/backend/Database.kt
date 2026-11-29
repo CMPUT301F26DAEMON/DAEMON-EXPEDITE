@@ -700,25 +700,38 @@ private class DatabaseInner private constructor() : DatabaseInterface {
                 .filter { it.campsiteOwner == ownerId }
                 .map { it.campsite }
                 .toSet()
-        val stripped =
-            Lottery(
-                id = lottery.id,
-                ownerId = lottery.ownerId,
-                campsites = lottery.campsites.filterNot { it in theirs },
-                invites = lottery.invites.filterNot { it.campsiteOwner == ownerId },
-                entryStart = lottery.entryStart,
-                entryEnd = lottery.entryEnd,
-                stayPeriods = lottery.stayPeriods,
-                winnerCount = lottery.winnerCount,
-                waitingList = lottery.waitingList,
-                winners = lottery.winners,
-                bookings = lottery.bookings.filterNot { it.campsite in theirs },
-                declined = lottery.declined,
-                drawn = lottery.drawn,
-                cancelled = lottery.cancelled,
-            )
-        return lotteryToMap(stripped).filterKeys { it in setOf("campsites", "bookings", "invites", "owners", "pendingOwners") }
+        return lotteryPartsMap(lotteryWithout(lottery, theirs) { it.campsiteOwner == ownerId })
     }
+
+    /**
+     * A copy of [lottery] with [campsites] and the bookings on them taken out, and the invites
+     * matching [dropInvite] removed. Everything else is unchanged.
+     */
+    private fun lotteryWithout(
+        lottery: Lottery,
+        campsites: Set<Id>,
+        dropInvite: (CampsiteInvite) -> Boolean,
+    ): Lottery =
+        Lottery(
+            id = lottery.id,
+            ownerId = lottery.ownerId,
+            campsites = lottery.campsites.filterNot { it in campsites },
+            invites = lottery.invites.filterNot(dropInvite),
+            entryStart = lottery.entryStart,
+            entryEnd = lottery.entryEnd,
+            stayPeriods = lottery.stayPeriods,
+            winnerCount = lottery.winnerCount,
+            waitingList = lottery.waitingList,
+            winners = lottery.winners,
+            bookings = lottery.bookings.filterNot { it.campsite in campsites },
+            declined = lottery.declined,
+            drawn = lottery.drawn,
+            cancelled = lottery.cancelled,
+        )
+
+    /** Only the fields of [lottery] that [lotteryWithout] can change, ready for a `tx.update`. */
+    private fun lotteryPartsMap(lottery: Lottery): Map<String, Any?> =
+        lotteryToMap(lottery).filterKeys { it in setOf("campsites", "bookings", "invites", "owners", "pendingOwners") }
 
     /**
      * Returns true if [userId] is an admin, i.e. has an entry in the "admins" collection.
