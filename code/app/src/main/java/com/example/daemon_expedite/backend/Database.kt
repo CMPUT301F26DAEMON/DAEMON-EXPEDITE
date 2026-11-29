@@ -82,6 +82,8 @@ interface DatabaseInterface {
 
     suspend fun deleteCampsite(campsite: Campsite)
 
+    suspend fun deleteCampsiteWithLotteries(campsite: Campsite)
+
     suspend fun addLottery(lottery: Lottery)
 
     suspend fun createLottery(lottery: Lottery)
@@ -1040,6 +1042,81 @@ private class DatabaseInner private constructor() : DatabaseInterface {
                 )
             }.commit()
             .await()
+    }
+
+    /**
+     * Admin delete: removes [campsite] together with every lottery and reservation tied to it,
+     * in one transaction, whatever phase those lotteries are in. Images are not deleted here
+     * (the caller does that afterward, see `deleteCampsiteAndPhotos`).
+     *
+     * - A lottery whose only campsite is this one is deleted and taken off its owners'
+     *   `ownerLotteries`.
+     * - A lottery shared with other campsites is kept for them: this campsite, the bookings on
+     *   it and its invite are taken out (like [deleteOwnerData] does for a deleted co-owner).
+     *   If that leaves the campsite's owner with no part in it, it's taken off their
+     *   `ownerLotteries` too.
+     * - Reservations at the campsite are deleted and taken off the owner's `ownerReservations`.
+     *
+     * Entrants keep the ids in their own `lotteries` and `reservations` lists; the app skips
+     * ones that no longer exist (see [deleteOwner]).
+     */
+    override suspend fun deleteCampsiteWithLotteries(campsite: Campsite) {
+        val campsiteId = campsite.id.value.toString()
+        val lotteries = db.collection("lotteries")
+        // Lotteries it's in, plus ones it's only invited to (pending invites aren't in "campsites").
+        val lotteryRefs =
+            (
+                lotteries.whereArrayContains("campsites", campsiteId).get().await().documents +
+                    lotteries.whereArrayContains("pendingOwners", campsite.ownerId.value.toString()).get().await().documents
+            ).map { it.reference }.distinctBy { it.id }
+        val reservationRefs =
+            db
+                .collection("reservations")
+                .whereEqualTo("campsite", campsiteId)
+                .get()
+                .await()
+                .documents
+                .map { it.reference }
+
+        db
+            .runTransaction { tx ->
+                // Firestore needs every read before the first write.
+                val snapshots = lotteryRefs.map { tx.get(it) }
+
+                for (snapshot in snapshots) {
+                    val data = snapshot.data ?: continue // already gone
+                    // Unreadable: deleting it is safer than leaving it pointing at a missing campsite.
+                    val lottery = parseLotteryOrNull(snapshot.id, data)
+                    if (lottery == null) {
+                        if ((data["campsites"] as? List<*>)?.contains(campsiteId) == true) tx.delete(snapshot.reference)
+                        continue
+                    }
+                    if (lottery.campsites.none { it == campsite.id } && lottery.invites.none { it.campsite == campsite.id }) {
+                        continue // pending invite was for another of this owner's campsites
+                    }
+                    val stripped = lotteryWithout(lottery, setOf(campsite.id)) { it.campsite == campsite.id }
+                    if (stripped.campsites.isEmpty()) {
+                        tx.delete(snapshot.reference)
+                        lottery.ownerIds.forEach {
+                            tx.update(ownerRef(it), "ownerLotteries", FieldValue.arrayRemove(snapshot.id))
+                        }
+                    } else {
+                        tx.update(snapshot.reference, lotteryPartsMap(stripped))
+                        if (campsite.ownerId in lottery.ownerIds && campsite.ownerId !in stripped.ownerIds) {
+                            tx.update(ownerRef(campsite.ownerId), "ownerLotteries", FieldValue.arrayRemove(snapshot.id))
+                        }
+                    }
+                }
+
+                reservationRefs.forEach { tx.delete(it) }
+                tx.delete(db.collection("campsites").document(campsiteId))
+                val ownerUpdates = mutableMapOf<String, Any>("ownerCampsites" to FieldValue.arrayRemove(campsiteId))
+                if (reservationRefs.isNotEmpty()) {
+                    ownerUpdates["ownerReservations"] = FieldValue.arrayRemove(*reservationRefs.map { it.id }.toTypedArray())
+                }
+                tx.update(ownerRef(campsite.ownerId), ownerUpdates)
+                null
+            }.await()
     }
 
     // region Lotteries
@@ -2810,6 +2887,9 @@ object Database {
     suspend fun updateReservation(reservation: Reservation) = db.updateReservation(reservation)
 
     suspend fun deleteCampsite(campsite: Campsite) = db.deleteCampsite(campsite)
+
+    /** Admin delete: the campsite and every lottery and reservation tied to it. Whatever phase they are in. */
+    suspend fun deleteCampsiteWithLotteries(campsite: Campsite) = db.deleteCampsiteWithLotteries(campsite)
 
     suspend fun fetchAllChats(
         userA: Id,
