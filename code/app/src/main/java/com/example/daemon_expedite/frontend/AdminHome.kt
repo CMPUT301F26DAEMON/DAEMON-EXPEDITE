@@ -1,5 +1,6 @@
 package com.example.daemon_expedite.frontend
 
+import android.util.Log
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -11,9 +12,11 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.daemon_expedite.backend.Id
@@ -23,7 +26,10 @@ import com.example.daemon_expedite.ui_components.AppIcons
 import com.example.daemon_expedite.ui_components.BottomNavBarSpacer
 import com.example.daemon_expedite.ui_components.ProfileImage
 import com.example.daemon_expedite.ui_components.SearchBar
+import com.example.daemon_expedite.ui_components.scanQrCode
+import kotlinx.coroutines.launch
 import java.time.LocalDate
+import kotlin.coroutines.cancellation.CancellationException
 
 /**
  * The main Admin Home screen.
@@ -41,6 +47,7 @@ import java.time.LocalDate
  * @param campsites The campsites to list, or a loading/error state.
  * @param onRetry Called when the user taps the error message to load again.
  * @param onCampsiteClick Called with the id of the tapped campsite.
+ * @param onQrCodeScanned Called with the scanned QR code payload string.
  * @param onFilterClick Called when the filter button is tapped.
  * @param onProfileClick Called when the profile picture in the top bar is tapped.
  */
@@ -52,9 +59,13 @@ fun AdminHomeScreen(
     campsites: UiState<List<CampsiteSummary>> = UiState.Content(emptyList()),
     onRetry: () -> Unit = {},
     onCampsiteClick: (Id) -> Unit = {},
+    onQrCodeScanned: (String) -> Unit = {},
     onFilterClick: (location: String, startDate: LocalDate?, endDate: LocalDate?, guestCount: Int) -> Unit = { _, _, _, _ -> },
     onProfileClick: () -> Unit = {},
 ) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+
     var showFilterSheet by remember { mutableStateOf(false) }
     var filterLocation by remember { mutableStateOf("") }
     var filterStartDate by remember { mutableStateOf<LocalDate?>(null) }
@@ -83,7 +94,7 @@ fun AdminHomeScreen(
                     ),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            // Search BAr (no fixed height, so the Row can centre it with the icons)
+            // Search Bar with QR code scanner button
             Box(
                 modifier = Modifier.weight(1f),
             ) {
@@ -92,7 +103,20 @@ fun AdminHomeScreen(
                     onQueryChange = onSearchQueryChange,
                     placeholderText = "Where do you want to go?",
                     showQrIcon = true,
-                    onQRCodeClicked = {},
+                    onQRCodeClicked = {
+                        scope.launch {
+                            try {
+                                val scannedResult = scanQrCode(context)
+                                if (!scannedResult.isNullOrBlank()) {
+                                    onQrCodeScanned(scannedResult)
+                                }
+                            } catch (e: CancellationException) {
+                                throw e
+                            } catch (e: Exception) {
+                                Log.e("AdminHomeScreen", "Failed to scan QR code", e)
+                            }
+                        }
+                    },
                 )
             }
             // Smaller buttons than the 48dp default to tighten the filter/profile gap

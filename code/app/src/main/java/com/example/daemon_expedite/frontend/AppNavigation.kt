@@ -1402,6 +1402,24 @@ fun AppNavigation(
                     campsites = campsites,
                     onRetry = home::retry,
                     onCampsiteClick = { id -> navController.navigate(Routes.adminCampsiteDetail(id)) },
+                    onQrCodeScanned = { scanned ->
+                        val clean = scanned.removePrefix("expedite://").trim()
+                        when {
+                            clean.startsWith("campsite/") -> {
+                                clean.removePrefix("campsite/").toIdOrNull()?.let { id ->
+                                    navController.navigate(Routes.adminCampsiteDetail(id))
+                                }
+                            }
+
+                            clean.startsWith("lottery/") -> {
+                                clean.removePrefix("lottery/").toIdOrNull()?.let { id ->
+                                    navController.navigate(Routes.entrantLotteryDetail(id))
+                                }
+                            }
+
+                            else -> {}
+                        }
+                    },
                     onFilterClick = home::onFilterClick,
                     onProfileClick = { navController.navigate(Routes.ADMIN_PROFILE) },
                 )
