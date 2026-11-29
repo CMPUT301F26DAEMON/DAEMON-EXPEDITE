@@ -12,7 +12,6 @@ import com.example.daemon_expedite.backend.Campsite
 import com.example.daemon_expedite.backend.Database
 import com.example.daemon_expedite.backend.Id
 import com.example.daemon_expedite.backend.Owner
-import com.example.daemon_expedite.ui_components.LotteryStatus
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -71,8 +70,8 @@ class OwnerCampsiteDetailViewModel(savedState: SavedStateHandle) : ViewModel() {
                     Database.fetchLotteriesForCampsite(loaded.id)
                 }.orEmpty()
                 val lottery = lotteries.firstOrNull { !it.phase().isPast }
-                // OPEN only drives the "Lottery · Active" badge; owners don't see the lottery card.
-                loaded.toDetails(lottery, if (lottery != null) LotteryStatus.OPEN else LotteryStatus.NONE)
+                // Only drives the photo pill; owners don't see the lottery card.
+                loaded.toDetails(lottery, lottery.pillStatus())
                     .copy(bookedNights = BookingRules.bookedNightRanges(lotteries, loaded.id))
             }
             if (fresh is UiState.Content || _details.value !is UiState.Content) _details.value = fresh
@@ -121,13 +120,18 @@ class OwnerCampsiteDetailViewModel(savedState: SavedStateHandle) : ViewModel() {
  * Deletes [campsite] and its photos. Returns true if the campsite is gone. Shared by the owner's
  * and the admin's campsite pages.
  *
- * [Database.deleteCampsite] removes the campsite and takes it off the owner in one write.
+ * [Database.deleteCampsite] removes the campsite and takes it off the owner in one write. With
+ * [withLotteries] (the admin's delete), [Database.deleteCampsiteWithLotteries] also removes its
+ * lotteries and reservations in that write.
  * Its photos are deleted afterwards; if that fails it only leaves unused files behind, so
  * the delete still counts as done.
  */
-internal suspend fun deleteCampsiteAndPhotos(campsite: Campsite): Boolean {
+internal suspend fun deleteCampsiteAndPhotos(
+    campsite: Campsite,
+    withLotteries: Boolean = false,
+): Boolean {
     val ok = runCatchingAll("Deleting campsite ${campsite.id} failed") {
-        Database.deleteCampsite(campsite)
+        if (withLotteries) Database.deleteCampsiteWithLotteries(campsite) else Database.deleteCampsite(campsite)
     }
     if (ok) {
         campsite.images.forEach { image ->
