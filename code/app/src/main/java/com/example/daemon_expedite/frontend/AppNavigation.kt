@@ -401,7 +401,7 @@ fun AppNavigation(
                     onRetry = home::retry,
                     onCampsiteClick = { id -> navController.navigate(Routes.campsiteDetail(id)) },
                     onQrCodeScanned = { scanned ->
-                        val clean = scanned.removePrefix("expedite://").trim()
+                        val clean = scanned.trim().removePrefix("expedite://").removePrefix(QR_WEB_BASE)
                         when {
                             clean.startsWith("campsite/") -> {
                                 clean.removePrefix("campsite/").toIdOrNull()?.let { id ->
@@ -1403,7 +1403,7 @@ fun AppNavigation(
                     onRetry = home::retry,
                     onCampsiteClick = { id -> navController.navigate(Routes.adminCampsiteDetail(id)) },
                     onQrCodeScanned = { scanned ->
-                        val clean = scanned.removePrefix("expedite://").trim()
+                        val clean = scanned.trim().removePrefix("expedite://").removePrefix(QR_WEB_BASE)
                         when {
                             clean.startsWith("campsite/") -> {
                                 clean.removePrefix("campsite/").toIdOrNull()?.let { id ->

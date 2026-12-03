@@ -43,6 +43,9 @@ import com.example.daemon_expedite.ui_components.ScreenHeader
 import com.google.zxing.BarcodeFormat
 import com.google.zxing.qrcode.QRCodeWriter
 
+/** Web base for QR payloads, so phones without the app can open the link too. */
+const val QR_WEB_BASE = "https://daemon-exp.web.app/"
+
 /**
  * Defines the target item for QR code generation.
  */
@@ -196,7 +199,7 @@ fun QrCodeCard(
     target: QrCodeTarget,
     modifier: Modifier = Modifier,
 ) {
-    val qrBitmap = rememberQrCodeBitmap(content = "expedite://${target.formattedContent}")
+    val qrBitmap = rememberQrCodeBitmap(content = "$QR_WEB_BASE${target.formattedContent}")
 
     Column(
         modifier =
@@ -292,7 +295,7 @@ fun saveQrCodeToDevice(
     target: QrCodeTarget,
 ): Boolean {
     return runCatching {
-        val content = "expedite://${target.formattedContent}"
+        val content = "$QR_WEB_BASE${target.formattedContent}"
         val bitmap = generateQrCodeBitmap(content, sizePx = 1024)
         val fileName = "Expedite_QR_${target.type}_${target.id}"
 

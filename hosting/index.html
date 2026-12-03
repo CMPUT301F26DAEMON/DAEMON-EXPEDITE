@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Expedite</title>
+<meta name="theme-color" content="#121514">
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  html, body { height: 100%; }
+  body {
+    background: #121514; color: #fff;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    display: flex; flex-direction: column; align-items: center;
+    padding: 48px 24px; text-align: center;
+  }
+  .logo { width: 88px; height: 88px; border-radius: 20px; margin-bottom: 16px; }
+  .brand { font-size: 28px; font-weight: 700; margin-bottom: 32px; }
+  .card {
+    width: 100%; max-width: 420px; background: #2E3129;
+    border: 1px solid rgba(255,255,255,.15); border-radius: 20px; padding: 24px;
+  }
+  .tag { color: #BCC4BA; font-size: 13px; letter-spacing: .08em; text-transform: uppercase; }
+  h1 { font-size: 24px; margin: 8px 0 12px; }
+  p { color: #BCC4BA; line-height: 1.5; margin-bottom: 24px; }
+  button {
+    width: 100%; padding: 16px; border: 0; border-radius: 14px;
+    background: #437657; color: #fff; font-size: 17px; font-weight: 600; cursor: pointer;
+  }
+  button:active { filter: brightness(1.15); }
+  .foot { margin-top: 24px; color: #BCC4BA; font-size: 13px; }
+  #stage { position: fixed; inset: 0; background: #000; display: none; }
+  #stage iframe { width: 100%; height: 100%; border: 0; }
+</style>
+</head>
+<body>
+  <img class="logo" src="/logo.png" alt="">
+  <div class="brand">Expedite</div>
+  <div class="card">
+    <div class="tag" id="kind">Campsite</div>
+    <h1>You're invited!</h1>
+    <p>Someone shared a spot with you on Expedite. Tap below to preview it and join the lottery &mdash; no app needed.</p>
+    <button id="go">View Campsite</button>
+  </div>
+  <div class="foot">Get the full experience on the Expedite app.</div>
+  <div id="stage"></div>
+<script>
+  var kind = location.pathname.split("/")[1];
+  if (kind === "lottery") {
+    document.getElementById("kind").textContent = "Lottery";
+    document.getElementById("go").textContent = "Join Lottery";
+  }
+  document.getElementById("go").addEventListener("click", function () {
+    var stage = document.getElementById("stage");
+    stage.innerHTML =
+      '<iframe src="https://www.youtube.com/embed/dQw4w9WgXcQ?autoplay=1&playsinline=1&controls=0&rel=0" ' +
+      'allow="autoplay; encrypted-media; fullscreen" allowfullscreen></iframe>';
+    stage.style.display = "block";
+  });
+</script>
+</body>
+</html>

@@ -3,10 +3,34 @@
     {
       "source": "functions",
       "codebase": "default",
-      "ignore": ["node_modules", ".git", "test", "*.local", "SETUP.txt"]
+      "ignore": [
+        "node_modules",
+        ".git",
+        "test",
+        "seed",
+        "*.local",
+        "SETUP.txt"
+      ]
     }
   ],
   "firestore": {
     "indexes": "firestore.indexes.json"
+  },
+  "hosting": {
+    "public": "hosting",
+    "ignore": [
+      "firebase.json",
+      "**/.*"
+    ],
+    "rewrites": [
+      {
+        "source": "/campsite/**",
+        "destination": "/index.html"
+      },
+      {
+        "source": "/lottery/**",
+        "destination": "/index.html"
+      }
+    ]
   }
 }
